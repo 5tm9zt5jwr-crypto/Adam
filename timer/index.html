@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interval Coach Timer</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background:#0b0d10; color:#e9eef5; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .row { display:flex; gap: 12px; flex-wrap: wrap; }
+    .card { background:#121722; border:1px solid #1f2a3a; border-radius:14px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 16px; opacity: .9; }
+    label { font-size: 12px; opacity: .8; display:block; margin-bottom: 6px; }
+    input, select, button, textarea {
+      background:#0f1420; color:#e9eef5; border:1px solid #26344a;
+      border-radius:10px; padding: 10px; font-size: 14px;
+    }
+    input[type="number"] { width: 110px; }
+    button { cursor:pointer; }
+    button.primary { background:#1b3bff; border-color:#1b3bff; }
+    button.danger { background:#b81e2d; border-color:#b81e2d; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .big { font-size: 52px; font-weight: 700; letter-spacing: .5px; }
+    .title { font-size: 22px; font-weight: 650; margin-top: 8px; }
+    .sub { opacity: .7; font-size: 13px; margin-top: 6px; }
+    table { width:100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border-bottom: 1px solid #1f2a3a; padding: 10px 8px; text-align:left; }
+    .pill { display:inline-block; padding: 2px 8px; border-radius: 999px; border:1px solid #26344a; font-size: 12px; opacity: .9; }
+    .controls { display:flex; gap:10px; flex-wrap: wrap; }
+    .spacer { height: 10px; }
+    .muted { opacity:.7; }
+    .grid { display:grid; grid-template-columns: 1.2fr .8fr; gap: 12px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } .big { font-size: 44px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- Player -->
+      <div class="card">
+        <h2>Timer</h2>
+        <div class="big" id="timeLeft">00:00</div>
+        <div class="title" id="currentTitle">Ready</div>
+        <div class="sub" id="currentMeta">—</div>
+
+        <div class="spacer"></div>
+        <div class="controls">
+          <button class="primary" id="btnStart">Start</button>
+          <button id="btnPause" disabled>Pause</button>
+          <button id="btnPrev">Prev</button>
+          <button id="btnNext">Next</button>
+          <button class="danger" id="btnStop">Stop</button>
+        </div>
+
+        <div class="spacer"></div>
+        <div class="row">
+          <div style="flex:1" class="card">
+            <h2>Audio</h2>
+
+            <label for="voiceSelect">Voice</label>
+            <select id="voiceSelect" style="width:100%"></select>
+
+            <div class="spacer"></div>
+            <div class="row">
+              <div style="flex:1">
+                <label for="rate">Rate</label>
+                <input id="rate" type="number" min="0.5" max="2" step="0.1" value="1" />
+              </div>
+              <div style="flex:1">
+                <label for="pitch">Pitch</label>
+                <input id="pitch" type="number" min="0" max="2" step="0.1" value="1" />
+              </div>
+              <div style="flex:1">
+                <label for="volume">Volume</label>
+                <input id="volume" type="number" min="0" max="1" step="0.1" value="1" />
+              </div>
+            </div>
+
+            <div class="spacer"></div>
+            <div class="row">
+              <label style="display:flex; gap:8px; align-items:center;">
+                <input id="beepToggle" type="checkbox" checked /> Beep on transitions
+              </label>
+              <label style="display:flex; gap:8px; align-items:center;">
+                <input id="countdownVoiceToggle" type="checkbox" /> Voice “3…2…1”
+              </label>
+            </div>
+
+            <div class="spacer"></div>
+            <button id="btnTestVoice">Test voice</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Builder -->
+      <div class="card">
+        <h2>Routine Builder</h2>
+
+        <div class="row">
+          <div style="flex: 1.6;">
+            <label>Exercise name</label>
+            <input id="exName" type="text" placeholder="e.g., Wall sit (patellar)" style="width:100%" />
+          </div>
+          <div style="flex: .8;">
+            <label>Seconds</label>
+            <input id="exSeconds" type="number" min="1" value="45" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <div style="flex:1;">
+            <label>Side mode</label>
+            <select id="exSideMode" style="width:100%">
+              <option value="none">None</option>
+              <option value="both">Both sides (L then R)</option>
+              <option value="pairs">Pairs (e.g., 30s x 2)</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label>Repeats</label>
+            <input id="exRepeats" type="number" min="1" value="1" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="primary" id="btnAdd">Add</button>
+          <button id="btnLoadTemplate">Load your tendon circuit template</button>
+          <button id="btnClear">Clear all</button>
+        </div>
+
+        <div class="spacer"></div>
+
+        <div class="row">
+          <div style="flex:1;">
+            <label>Rounds</label>
+            <input id="rounds" type="number" min="1" value="2" />
+          </div>
+          <div style="flex:1;">
+            <label>Transition (seconds)</label>
+            <input id="transition" type="number" min="0" value="0" />
+          </div>
+        </div>
+
+        <div class="spacer"></div>
+
+        <table id="routineTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item</th>
+              <th>Time</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="spacer"></div>
+        <div class="muted" id="summary">—</div>
+
+        <div class="spacer"></div>
+        <label>Export / Import (JSON)</label>
+        <textarea id="jsonBox" rows="5" style="width:100%" placeholder="Paste JSON here to import, or copy out to save/share."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <button id="btnExport">Export</button>
+          <button id="btnImport">Import</button>
+          <button id="btnSave">Save</button>
+          <button id="btnLoad">Load</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ---------- Speech ----------
+  const synth = window.speechSynthesis;
+  let voices = [];
+  const voiceSelect = document.getElementById('voiceSelect');
+  const rateEl = document.getElementById('rate');
+  const pitchEl = document.getElementById('pitch');
+  const volumeEl = document.getElementById('volume');
+  const beepToggle = document.getElementById('beepToggle');
+  const countdownVoiceToggle = document.getElementById('countdownVoiceToggle');
+
+  function loadVoices() {
+    voices = synth.getVoices();
+    voiceSelect.innerHTML = '';
+    voices.forEach((v, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `${v.name} (${v.lang})`;
+      voiceSelect.appendChild(opt);
+    });
+    // Try to pick an English voice by default
+    const best = voices.findIndex(v => v.lang && v.lang.startsWith('en'));
+    if (best >= 0) voiceSelect.value = best;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    synth.onvoiceschanged = loadVoices;
+  } else {
+    voiceSelect.innerHTML = '<option>Speech not supported</option>';
+  }
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    try { synth.cancel(); } catch {}
+    const u = new SpeechSynthesisUtterance(text);
+    const v = voices[Number(voiceSelect.value)] || null;
+    if (v) u.voice = v;
+    u.rate = Number(rateEl.value || 1);
+    u.pitch = Number(pitchEl.value || 1);
+    u.volume = Number(volumeEl.value || 1);
+    synth.speak(u);
+  }
+
+  // Simple beep using Web Audio
+  function beep() {
+    if (!beepToggle.checked) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    o.frequency.value = 880;
+    g.gain.value = 0.07;
+    o.start();
+    setTimeout(() => { o.stop(); ctx.close(); }, 120);
+  }
+
+  document.getElementById('btnTestVoice').addEventListener('click', () => {
+    speak("Next: Wall sit. Forty five seconds.");
+  });
+
+  // ---------- Routine data ----------
+  const routineTbody = document.querySelector('#routineTable tbody');
+  const summaryEl = document.getElementById('summary');
+  const jsonBox = document.getElementById('jsonBox');
+
+  // Each item: { name, seconds, mode, repeats }
+  // mode: none | both | pairs
+  let routine = [];
+
+  const roundsEl = document.getElementById('rounds');
+  const transitionEl = document.getElementById('transition');
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2,'0');
+    const s = Math.floor(sec % 60).toString().padStart(2,'0');
+    return `${m}:${s}`;
+  }
+
+  function renderRoutine() {
+    routineTbody.innerHTML = '';
+    routine.forEach((item, idx) => {
+      const tr = document.createElement('tr');
+      const modeLabel =
+        item.mode === 'both' ? ' • L/R' :
+        item.mode === 'pairs' ? ` • x${item.repeats}` :
+        (item.repeats > 1 ? ` • x${item.repeats}` : '');
+
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${item.name} <span class="pill">${item.seconds}s${modeLabel}</span></td>
+        <td>${calcItemTotalSeconds(item)}s</td>
+        <td><button data-del="${idx}">Delete</button></td>
+      `;
+      routineTbody.appendChild(tr);
+    });
+
+    routineTbody.querySelectorAll('button[data-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del'));
+        routine.splice(i, 1);
+        renderRoutine();
+      });
+    });
+
+    summaryEl.textContent = `Items: ${routine.length} • Rounds: ${Number(roundsEl.value)} • Total: ${formatTime(calcTotalSeconds())}`;
+  }
+
+  function calcItemTotalSeconds(item) {
+    // base seconds per "segment"
+    const base = Number(item.seconds);
+    const repeats = Math.max(1, Number(item.repeats || 1));
+    if (item.mode === 'both') return base * 2 * repeats;
+    if (item.mode === 'pairs') return base * repeats;
+    return base * repeats;
+  }
+
+  function calcTotalSeconds() {
+    const rounds = Math.max(1, Number(roundsEl.value || 1));
+    const transition = Math.max(0, Number(transitionEl.value || 0));
+    const perRound = routine.reduce((sum, it) => sum + calcItemTotalSeconds(it) + transition, 0);
+    return perRound * rounds;
+  }
+
+  // ---------- Builder controls ----------
+  document.getElementById('btnAdd').addEventListener('click', () => {
+    const name = document.getElementById('exName').value.trim();
+    const seconds = Number(document.getElementById('exSeconds').value || 45);
+    const mode = document.getElementById('exSideMode').value;
+    const repeats = Number(document.getElementById('exRepeats').value || 1);
+    if (!name) return alert('Add an exercise name.');
+    routine.push({ name, seconds, mode, repeats });
+    document.getElementById('exName').value = '';
+    renderRoutine();
+  });
+
+  document.getElementById('btnClear').addEventListener('click', () => {
+    routine = [];
+    renderRoutine();
+  });
+
+  document.getElementById('btnLoadTemplate').addEventListener('click', () => {
+    routine = [
+      { name: "Wall sit (patellar)", seconds: 45, mode: "none", repeats: 1 },
+      { name: "Doorway pec stretch", seconds: 30, mode: "both", repeats: 1 },
+      { name: "Achilles calf-raise iso (straight knee)", seconds: 45, mode: "none", repeats: 1 },
+      { name: "Sleeper stretch", seconds: 30, mode: "both", repeats: 1 },
+      { name: "Soleus calf-raise iso (bent knee)", seconds: 45, mode: "none", repeats: 1 },
+      { name: "Couch stretch (hip flexor/quad)", seconds: 30, mode: "both", repeats: 1 },
+      { name: "Elbow iso (wrist extensor OR flexor)", seconds: 45, mode: "both", repeats: 1 },
+      { name: "Calf stretch (straight knee)", seconds: 30, mode: "both", repeats: 1 },
+      { name: "Shoulder external rotation iso (band)", seconds: 45, mode: "both", repeats: 1 },
+      { name: "Soleus stretch (bent knee)", seconds: 30, mode: "both", repeats: 1 },
+      { name: "Straight-arm hang (pull-up bar)", seconds: 30, mode: "pairs", repeats: 2 },
+    ];
+    roundsEl.value = 2;
+    transitionEl.value = 0;
+    renderRoutine();
+  });
+
+  roundsEl.addEventListener('change', renderRoutine);
+  transitionEl.addEventListener('change', renderRoutine);
+
+  // Export/Import
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const payload = { routine, rounds: Number(roundsEl.value), transition: Number(transitionEl.value) };
+    jsonBox.value = JSON.stringify(payload, null, 2);
+  });
+
+  document.getElementById('btnImport').addEventListener('click', () => {
+    try {
+      const payload = JSON.parse(jsonBox.value);
+      if (!payload || !Array.isArray(payload.routine)) throw new Error("Bad JSON");
+      routine = payload.routine;
+      roundsEl.value = payload.rounds ?? 2;
+      transitionEl.value = payload.transition ?? 0;
+      renderRoutine();
+    } catch (e) {
+      alert("Could not import JSON. Make sure it includes { routine: [...] }");
+    }
+  });
+
+  // Save/Load local
+  const KEY = "interval_coach_timer_v1";
+  document.getElementById('btnSave').addEventListener('click', () => {
+    const payload = { routine, rounds: Number(roundsEl.value), transition: Number(transitionEl.value) };
+    localStorage.setItem(KEY, JSON.stringify(payload));
+    alert("Saved.");
+  });
+
+  document.getElementById('btnLoad').addEventListener('click', () => {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return alert("Nothing saved yet.");
+    const payload = JSON.parse(raw);
+    routine = payload.routine || [];
+    roundsEl.value = payload.rounds ?? 2;
+    transitionEl.value = payload.transition ?? 0;
+    renderRoutine();
+    alert("Loaded.");
+  });
+
+  // ---------- Player engine ----------
+  const timeLeftEl = document.getElementById('timeLeft');
+  const currentTitleEl = document.getElementById('currentTitle');
+  const currentMetaEl = document.getElementById('currentMeta');
+
+  let timeline = []; // expanded segments
+  let idx = 0;
+  let remaining = 0;
+  let running = false;
+  let tickHandle = null;
+
+  function buildTimeline() {
+    const rounds = Math.max(1, Number(roundsEl.value || 1));
+    const transition = Math.max(0, Number(transitionEl.value || 0));
+    const out = [];
+
+    function pushSegment(title, seconds, meta) {
+      out.push({ title, seconds, meta });
+    }
+
+    for (let r = 1; r <= rounds; r++) {
+      routine.forEach(item => {
+        const base = Number(item.seconds);
+        const reps = Math.max(1, Number(item.repeats || 1));
+
+        if (item.mode === 'both') {
+          for (let rep = 1; rep <= reps; rep++) {
+            pushSegment(`${item.name} — Left`, base, `Round ${r}/${rounds}`);
+            pushSegment(`${item.name} — Right`, base, `Round ${r}/${rounds}`);
+          }
+        } else if (item.mode === 'pairs') {
+          for (let rep = 1; rep <= reps; rep++) {
+            pushSegment(`${item.name} — Set ${rep}/${reps}`, base, `Round ${r}/${rounds}`);
+          }
+        } else {
+          for (let rep = 1; rep <= reps; rep++) {
+            const suffix = reps > 1 ? ` — Rep ${rep}/${reps}` : '';
+            pushSegment(`${item.name}${suffix}`, base, `Round ${r}/${rounds}`);
+          }
+        }
+
+        if (transition > 0) {
+          pushSegment(`Transition`, transition, `Round ${r}/${rounds}`);
+        }
+      });
+    }
+    return out.filter(seg => seg.seconds > 0);
+  }
+
+  function setSegment(i, announce=true) {
+    idx = Math.max(0, Math.min(i, timeline.length - 1));
+    const seg = timeline[idx];
+    remaining = seg.seconds;
+    currentTitleEl.textContent = seg.title;
+    currentMetaEl.textContent = seg.meta || '—';
+    timeLeftEl.textContent = formatTime(remaining);
+
+    if (announce && seg.title !== 'Transition') {
+      beep();
+      speak(seg.title);
+    } else if (announce && seg.title === 'Transition') {
+      beep();
+      speak("Transition");
+    }
+  }
+
+  function stopTimer() {
+    running = false;
+    if (tickHandle) clearInterval(tickHandle);
+    tickHandle = null;
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnPause').disabled = true;
+    currentTitleEl.textContent = "Ready";
+    currentMetaEl.textContent = "—";
+    timeLeftEl.textContent = "00:00";
+    try { synth.cancel(); } catch {}
+  }
+
+  function startTimer() {
+    if (routine.length === 0) return alert("Add at least one exercise first.");
+    timeline = buildTimeline();
+    if (timeline.length === 0) return alert("Timeline is empty.");
+    if (!tickHandle) {
+      tickHandle = setInterval(tick, 250);
+    }
+    running = true;
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnPause').disabled = false;
+
+    // If starting fresh
+    if (currentTitleEl.textContent === "Ready") {
+      setSegment(0, true);
+    } else {
+      // resume
+      speak("Resuming");
+    }
+  }
+
+  function pauseTimer() {
+    running = false;
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnPause').disabled = true;
+    speak("Paused");
+  }
+
+  let lastSecondMark = null;
+  function tick() {
+    if (!running) return;
+    if (!timeline[idx]) return stopTimer();
+
+    // Reduce remaining based on real time-ish
+    // We'll tick in 250ms and decrement when crossing whole seconds.
+    const now = Date.now();
+    if (lastSecondMark == null) lastSecondMark = now;
+
+    const elapsedMs = now - lastSecondMark;
+    if (elapsedMs >= 1000) {
+      const dec = Math.floor(elapsedMs / 1000);
+      remaining -= dec;
+      lastSecondMark += dec * 1000;
+      if (remaining < 0) remaining = 0;
+
+      timeLeftEl.textContent = formatTime(remaining);
+
+      if (countdownVoiceToggle.checked && remaining > 0 && remaining <= 3) {
+        speak(String(remaining));
+      }
+
+      if (remaining <= 0) {
+        // move next
+        if (idx < timeline.length - 1) {
+          setSegment(idx + 1, true);
+        } else {
+          beep();
+          speak("Done.");
+          stopTimer();
+        }
+      }
+    }
+  }
+
+  // Player buttons
+  document.getElementById('btnStart').addEventListener('click', () => {
+    lastSecondMark = null;
+    startTimer();
+  });
+  document.getElementById('btnPause').addEventListener('click', pauseTimer);
+  document.getElementById('btnStop').addEventListener('click', stopTimer);
+
+  document.getElementById('btnNext').addEventListener('click', () => {
+    if (timeline.length === 0) timeline = buildTimeline();
+    lastSecondMark = null;
+    if (timeline.length === 0) return;
+    setSegment(Math.min(idx + 1, timeline.length - 1), true);
+  });
+
+  document.getElementById('btnPrev').addEventListener('click', () => {
+    if (timeline.length === 0) timeline = buildTimeline();
+    lastSecondMark = null;
+    if (timeline.length === 0) return;
+    setSegment(Math.max(idx - 1, 0), true);
+  });
+
+  // Initial render
+  renderRoutine();
+})();
+</script>
+</body>
+</html>
